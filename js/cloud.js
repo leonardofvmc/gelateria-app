@@ -351,6 +351,30 @@ window.CLOUD = (function () {
     });
   }
 
+  // o dono marca/desmarca uma atividade (chave 'tipo|id') num dia. Marcar grava no doc do dono
+  // ("AAAA-MM-DD_donoapp"); desmarcar tira a marca de TODOS os docs do dia (dono e aparelhos do auxiliar).
+  async function setProducaoFeito(iso, chave, on) {
+    if (!isDono()) throw new Error('Só o dono pode marcar pelo app principal.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || !chave) throw new Error('marcação inválida');
+    const snap = await S.getDocs(S.collection(db, 'producaoFeitos'));
+    const doDia = snap.docs.filter((d) => d.id.startsWith(iso + '_'));
+    const grava = (id, itens) => S.setDoc(S.doc(db, 'producaoFeitos', id), { itens, atualizadoEm: new Date().toISOString() });
+    if (on) {
+      const meu = iso + '_donoapp';
+      const atual = doDia.find((d) => d.id === meu);
+      const itens = Object.assign({}, (atual && atual.data().itens) || {});
+      itens[chave] = true;
+      await grava(meu, itens);
+    } else {
+      for (const d of doDia) {
+        const itens = Object.assign({}, d.data().itens || {});
+        if (itens[chave] !== true) continue;
+        delete itens[chave];
+        await grava(d.id, itens);
+      }
+    }
+  }
+
   // grava muitos docs em lotes (writeBatch, máx 450/lote)
   async function batchSet(items) {
     for (let i = 0; i < items.length; i += 450) {
@@ -373,6 +397,6 @@ window.CLOUD = (function () {
            reenviarVerificacao, recarregarUsuario, getPinApp, setPinApp,
            isDono, gid, acesso, podeEditar, prepararAcesso,
            listarAcessos, definirAcesso, removerAcesso,
-           getProducaoConfig, saveProducaoConfig, getProducaoAgenda, saveProducaoAgenda, saveProducaoAjustes, getProducaoFeitos,
+           getProducaoConfig, saveProducaoConfig, getProducaoAgenda, saveProducaoAgenda, saveProducaoAjustes, getProducaoFeitos, setProducaoFeito,
            getAll, getAllComId, getDocData, subscribe, put, del, batchSet, clearColl };
 })();
