@@ -146,8 +146,19 @@ let agenda = {};         // { seg: [id,...], ... }
 const agAbertos = new Set();   // dias expandidos (em memória: ao abrir o app, todos recolhidos)
 // ordem de exibição; 'texto' = nome livre (não é receita); 'aviso' = só o nome da receita, sem link
 const TIPOS = [['insumos', '🧀', 'Produção de insumos', 'texto'], ['descongelar', '🧊', 'Descongelar calda', 'aviso'], ['calda', '🥣', 'Calda', 'link'], ['congelar', '❄️', 'Congelar calda', 'aviso'], ['bater', '🍨', 'Bater o gelato', 'link']];
-function lerAgendaRest(doc) {
-  const campos = ((((doc || {}).fields || {}).dias || {}).mapValue || {}).fields || {};
+/* segunda-feira (AAAA-MM-DD, data local) da semana de hoje: chave da programação específica da semana */
+function segundaDeHoje(ref) {
+  const h = ref || new Date(); const s = (h.getDay() + 6) % 7;
+  const d = new Date(h.getFullYear(), h.getMonth(), h.getDate() - s);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function lerAgendaRest(doc, ref) {
+  const raiz = (doc || {}).fields || {};
+  // cada semana tem a sua programação (campo "semanas", chave = segunda-feira); sem o campo "semanas" (doc antigo) vale "dias"
+  const sems = ((raiz.semanas || {}).mapValue || {}).fields;
+  const campos = sems
+    ? ((((sems[segundaDeHoje(ref)] || {}).mapValue || {}).fields) || {})   // semana não programada = vazia
+    : ((((raiz.dias || {}).mapValue) || {}).fields || {});
   const out = {};
   DIAS.forEach(([k]) => {
     const f = (((campos[k] || {}).mapValue) || {}).fields || {};

@@ -295,12 +295,11 @@ window.CLOUD = (function () {
     const snap = await S.getDoc(S.doc(db, 'producaoPublico', 'agenda'));
     return snap.exists() ? snap.data() : null;
   }
-  async function saveProducaoAgenda(agenda) {
-    if (!isDono()) throw new Error('Só o dono pode alterar a programação do auxiliar.');
+  // limpa a programação de UMA semana (seg..dom -> tipo -> lista): só ids de receita; "insumos" = nomes livres curtos
+  function limparSemanaAgenda(agenda) {
     const dias = {};
     for (const d of DIAS_AGENDA) {
       dias[d] = {};
-      // receitas: só ids; "insumos": nomes livres (ex.: produção de um insumo), texto curto
       for (const t of ['insumos', 'descongelar', 'calda', 'congelar', 'bater']) {
         const lista = (agenda && agenda[d] && Array.isArray(agenda[d][t])) ? agenda[d][t] : [];
         if (t === 'insumos') {
@@ -311,9 +310,25 @@ window.CLOUD = (function () {
         }
       }
     }
-    const doc = { dias, atualizadoEm: new Date().toISOString() };
+    return dias;
+  }
+  /* Cada semana tem a sua programação: semanas = { 'AAAA-MM-DD' (segunda): { seg..dom } }.
+     Recebe o mapa inteiro de semanas; poda as de mais de 8 semanas atrás e limita a 30.
+     Continua gravando "dias" = semana ATUAL (app antigo do auxiliar, ainda em cache, lê só isso). */
+  async function saveProducaoAgenda(semanasIn) {
+    if (!isDono()) throw new Error('Só o dono pode alterar a programação do auxiliar.');
+    const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const h = new Date();
+    const segHoje = new Date(h.getFullYear(), h.getMonth(), h.getDate() - ((h.getDay() + 6) % 7));
+    const segAtual = iso(segHoje);
+    const corte = iso(new Date(segHoje.getFullYear(), segHoje.getMonth(), segHoje.getDate() - 8 * 7));
+    const semanas = {};
+    Object.keys(semanasIn || {}).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && k >= corte).sort().slice(-30)
+      .forEach((k) => { semanas[k] = limparSemanaAgenda(semanasIn[k]); });
+    const dias = semanas[segAtual] || limparSemanaAgenda({});
+    const doc = { semanas, dias, atualizadoEm: new Date().toISOString() };
     // mergeFields: não apaga as trocas da escala (campo "ajustes")
-    await S.setDoc(S.doc(db, 'producaoPublico', 'agenda'), doc, { mergeFields: ['dias', 'atualizadoEm'] });
+    await S.setDoc(S.doc(db, 'producaoPublico', 'agenda'), doc, { mergeFields: ['semanas', 'dias', 'atualizadoEm'] });
     return doc;
   }
   // trocas manuais do dia do auxiliar na escala: { 'AAAA-MM-DD': código }, só códigos (doc público, sem nomes)
