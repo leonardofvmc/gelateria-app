@@ -182,7 +182,7 @@ function lerAgendaRest(doc, ref) {
 /* horários: [5x1 (7h20 + 1h de intervalo), 5x2 a partir de INICIO_5X2 (8h48 + 1h)] — mesmos de js/escala.js */
 const INICIO_5X2 = '2026-12-14';
 const ESC_COD = {
-  P: ['prod', 'Produção', ['10:15–18:35', '10:15–20:03']],
+  P: ['prod', 'Produção', ['10:20–18:40', '10:20–20:08']],
   C: ['gelateria', 'Gelateria · folga da Clara', null],
   T: ['gelateria', 'Treinamento na gelateria', null],
   M: ['manut', 'Manutenção da pousada', ['13:40–22:00', '13:40–23:28']],
