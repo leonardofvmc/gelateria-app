@@ -1064,12 +1064,12 @@ function renderVit() {
         : ds.map((d) => `${g[d]} cuba${g[d] === 1 ? '' : 's'} ${onde} há ${pd(dias(d))}`).join(' · ');
       return `<div class="vit-l">
         <div class="vit-n"><b>${esc(s.nome)}</b><small class="muted">${tempo}</small></div>
-        <div class="vit-q">${n} cuba${n === 1 ? '' : 's'}</div>
         <div class="vit-b">
           <button class="btn sec mini" data-op="${campo}-" data-id="${esc(s.id)}" aria-label="tirar 1 cuba de ${esc(s.nome)}">−</button>
           <button class="btn sec mini" data-op="${campo}+" data-id="${esc(s.id)}" aria-label="pôr 1 cuba de ${esc(s.nome)}">＋</button>
           ${campo === 'est' ? `<button class="btn mini" data-op="mover" data-id="${esc(s.id)}" aria-label="levar 1 cuba de ${esc(s.nome)} para a vitrine">→ Vitrine</button>` : ''}
-        </div></div>`;
+        </div>
+        <div class="vit-q">${n} cuba${n === 1 ? '' : 's'}</div></div>`;
     }).join('');
     const add = sab.length ? `<div class="vit-add">
         <select class="inp" data-addsel="${campo}" aria-label="sabor para adicionar"><option value="">＋ Adicionar sabor…</option>${sab.map((s) => `<option value="${esc(s.id)}">${esc(s.nome)}</option>`).join('')}</select>
