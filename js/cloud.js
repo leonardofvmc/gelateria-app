@@ -313,7 +313,7 @@ window.CLOUD = (function () {
     return dias;
   }
   /* Cada semana tem a sua programação: semanas = { 'AAAA-MM-DD' (segunda): { seg..dom } }.
-     Recebe o mapa inteiro de semanas; poda as de mais de 8 semanas atrás e limita a 30.
+     Recebe o mapa inteiro de semanas; guarda até 52 semanas para trás (histórico do que foi programado) e limita a 60.
      Continua gravando "dias" = semana ATUAL (app antigo do auxiliar, ainda em cache, lê só isso). */
   async function saveProducaoAgenda(semanasIn) {
     if (!isDono()) throw new Error('Só o dono pode alterar a programação do auxiliar.');
@@ -321,9 +321,9 @@ window.CLOUD = (function () {
     const h = new Date();
     const segHoje = new Date(h.getFullYear(), h.getMonth(), h.getDate() - ((h.getDay() + 6) % 7));
     const segAtual = iso(segHoje);
-    const corte = iso(new Date(segHoje.getFullYear(), segHoje.getMonth(), segHoje.getDate() - 8 * 7));
+    const corte = iso(new Date(segHoje.getFullYear(), segHoje.getMonth(), segHoje.getDate() - 52 * 7));
     const semanas = {};
-    Object.keys(semanasIn || {}).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && k >= corte).sort().slice(-30)
+    Object.keys(semanasIn || {}).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && k >= corte).sort().slice(-60)
       .forEach((k) => { semanas[k] = limparSemanaAgenda(semanasIn[k]); });
     const dias = semanas[segAtual] || limparSemanaAgenda({});
     const doc = { semanas, dias, atualizadoEm: new Date().toISOString() };
