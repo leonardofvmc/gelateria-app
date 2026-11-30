@@ -179,21 +179,21 @@ function lerAgendaRest(doc, ref) {
 }
 
 /* ---------- onde o auxiliar estará no dia (escala vem cifrada no dados.bin; trocas do gerente por cima) ---------- */
-/* horários: [5x1 (7h20 + 1h de intervalo), 5x2 a partir de INICIO_5X2 (8h48 + 1h)] — mesmos de js/escala.js */
+/* horários: [5x1 (7h20 + 1h de intervalo), 5x2 a partir de INICIO_5X2 (8h24 + 1h)] — mesmos de js/escala.js */
 const INICIO_5X2 = '2026-12-14';
 const ESC_COD = {
-  P: ['prod', 'Produção', ['10:20–18:40', '10:20–20:08']],
+  P: ['prod', 'Produção', ['10:20–18:40', '10:20–19:44']],
   C: ['gelateria', 'Gelateria · folga da Clara', null],
   T: ['gelateria', 'Treinamento na gelateria', null],
-  M: ['manut', 'Manutenção da pousada', ['13:40–22:00', '13:40–23:28']],
-  M1: ['manut', 'Manutenção da pousada', ['13:00–21:20', '13:00–22:48']],
-  M6: ['manut', 'Manutenção da pousada', ['06:00–14:20', '06:00–15:48']],
+  M: ['manut', 'Manutenção da pousada', ['13:40–22:00', '13:40–23:04']],
+  M1: ['manut', 'Manutenção da pousada', ['13:00–21:20', '13:00–22:24']],
+  M6: ['manut', 'Manutenção da pousada', ['06:00–14:20', '06:00–15:24']],
   L: ['livre', 'A definir', ['', '']],
   F: ['folga', 'Folga', ['', '']],
 };
-// no dia em que cobre a Clara, faz o horário dela: 5x1 13:00–21:30 (seg–qui) / 13:00–22:00 (sex–dom); 5x2 13:00–22:48
+// no dia em que cobre a Clara, faz o horário dela: 5x1 13:00–21:30 (seg–qui) / 13:00–22:00 (sex–dom); 5x2 13:00–22:24
 const horaGelateria = (iso) => {
-  if (iso >= INICIO_5X2) return '13:00–22:48';
+  if (iso >= INICIO_5X2) return '13:00–22:24';
   const w = new Date(iso + 'T12:00:00').getDay(); return (w === 5 || w === 6 || w === 0) ? '13:00–22:00' : '13:00–21:30';
 };
 function ondeEstou(iso) {
