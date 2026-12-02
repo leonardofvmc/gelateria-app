@@ -375,6 +375,15 @@ window.CLOUD = (function () {
     }
   }
 
+  // vitrine & estoque (gravados pelo app do auxiliar/atendente): { saborId: { est:[{d,n}], vit:[{d,n}] } }
+  async function getProducaoVitrine() {
+    const snap = await S.getDocs(S.collection(db, 'producaoVitrine'));
+    const lista = (s) => { try { const a = JSON.parse(s || '[]'); return Array.isArray(a) ? a.filter((e) => e && typeof e.d === 'string' && Number(e.n) > 0) : []; } catch (e) { return []; } };
+    const out = {};
+    snap.docs.forEach((d) => { const v = d.data() || {}; out[d.id] = { est: lista(v.est), vit: lista(v.vit) }; });
+    return out;
+  }
+
   // grava muitos docs em lotes (writeBatch, máx 450/lote)
   async function batchSet(items) {
     for (let i = 0; i < items.length; i += 450) {
@@ -397,6 +406,6 @@ window.CLOUD = (function () {
            reenviarVerificacao, recarregarUsuario, getPinApp, setPinApp,
            isDono, gid, acesso, podeEditar, prepararAcesso,
            listarAcessos, definirAcesso, removerAcesso,
-           getProducaoConfig, saveProducaoConfig, getProducaoAgenda, saveProducaoAgenda, saveProducaoAjustes, getProducaoFeitos, setProducaoFeito,
+           getProducaoConfig, saveProducaoConfig, getProducaoAgenda, saveProducaoAgenda, saveProducaoAjustes, getProducaoFeitos, setProducaoFeito, getProducaoVitrine,
            getAll, getAllComId, getDocData, subscribe, put, del, batchSet, clearColl };
 })();
