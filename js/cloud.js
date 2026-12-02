@@ -384,6 +384,31 @@ window.CLOUD = (function () {
     return out;
   }
 
+  // o dono muda a vitrine/estoque de um sabor (mesmas regras do app do auxiliar), numa transação:
+  // 'est+'/'vit+' põem n cubas com a data de hoje; 'est-'/'vit-' tiram n das mais antigas; 'mover' leva n do estoque à vitrine
+  async function mudarProducaoVitrine(id, op, n) {
+    if (!isDono()) throw new Error('Só o dono pode alterar por aqui.');
+    if (!/^[a-z0-9-]{1,80}$/.test(id) || !(n >= 1 && n <= 30)) throw new Error('dados inválidos');
+    const h = new Date(), hoje = h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0') + '-' + String(h.getDate()).padStart(2, '0');
+    const ref = S.doc(db, 'producaoVitrine', id);
+    const ler = (s) => { try { const a = JSON.parse(s || '[]'); return Array.isArray(a) ? a.filter((e) => e && /^\d{4}-\d{2}-\d{2}$/.test(e.d) && Number.isInteger(e.n) && e.n > 0) : []; } catch (e) { return []; } };
+    const porData = (a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+    const tira = (l, q) => { l.sort(porData); let f = q; for (const e of l) { if (f <= 0) break; const x = Math.min(e.n, f); e.n -= x; f -= x; } return q - f; };
+    const junta = (a) => { const m = {}, out = []; a.filter((e) => e.n > 0).forEach((e) => { const k = e.d + '|' + (e.k || ''); if (m[k]) m[k].n += e.n; else { m[k] = e.k ? { d: e.d, n: e.n, k: e.k } : { d: e.d, n: e.n }; out.push(m[k]); } }); return out.sort(porData).slice(-40); };
+    await S.runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      const v = snap.exists() ? snap.data() : {};
+      const est = ler(v.est), vit = ler(v.vit);
+      if (op === 'est+') est.push({ d: hoje, n });
+      else if (op === 'vit+') vit.push({ d: hoje, n });
+      else if (op === 'est-') tira(est, n);
+      else if (op === 'vit-') tira(vit, n);
+      else if (op === 'mover') { const q = tira(est, n); if (q) vit.push({ d: hoje, n: q }); }
+      else throw new Error('operação inválida');
+      tx.set(ref, { est: JSON.stringify(junta(est)), vit: JSON.stringify(junta(vit)), aut: typeof v.aut === 'string' ? v.aut : '[]', atualizadoEm: new Date().toISOString() });
+    });
+  }
+
   // grava muitos docs em lotes (writeBatch, máx 450/lote)
   async function batchSet(items) {
     for (let i = 0; i < items.length; i += 450) {
@@ -406,6 +431,6 @@ window.CLOUD = (function () {
            reenviarVerificacao, recarregarUsuario, getPinApp, setPinApp,
            isDono, gid, acesso, podeEditar, prepararAcesso,
            listarAcessos, definirAcesso, removerAcesso,
-           getProducaoConfig, saveProducaoConfig, getProducaoAgenda, saveProducaoAgenda, saveProducaoAjustes, getProducaoFeitos, setProducaoFeito, getProducaoVitrine,
+           getProducaoConfig, saveProducaoConfig, getProducaoAgenda, saveProducaoAgenda, saveProducaoAjustes, getProducaoFeitos, setProducaoFeito, getProducaoVitrine, mudarProducaoVitrine,
            getAll, getAllComId, getDocData, subscribe, put, del, batchSet, clearColl };
 })();
