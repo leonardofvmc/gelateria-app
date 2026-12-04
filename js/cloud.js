@@ -332,7 +332,7 @@ window.CLOUD = (function () {
     return doc;
   }
   // trocas manuais do dia do auxiliar na escala: { 'AAAA-MM-DD': código }, só códigos (doc público, sem nomes)
-  const CODIGOS_ESCALA = ['P', 'C', 'M', 'M1', 'M6', 'L', 'F'];
+  const CODIGOS_ESCALA = ['P', 'C', 'M', 'M1', 'M6', 'M2', 'L', 'F'];
   async function saveProducaoAjustes(aj) {
     if (!isDono()) throw new Error('Só o dono pode alterar a escala do auxiliar.');
     const ajustes = {};

@@ -188,6 +188,7 @@ const ESC_COD = {
   M: ['manut', 'Manutenção da pousada', ['13:40–22:00', '13:40–23:04']],
   M1: ['manut', 'Manutenção da pousada', ['13:00–21:20', '13:00–22:24']],
   M6: ['manut', 'Manutenção da pousada', ['06:00–14:20', '06:00–15:24']],
+  M2: ['manut', 'Manutenção da pousada', ['10:20–18:40', '10:20–19:44']],
   L: ['livre', 'A definir', ['', '']],
   F: ['folga', 'Folga', ['', '']],
 };
