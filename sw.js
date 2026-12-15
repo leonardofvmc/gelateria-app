@@ -1,5 +1,5 @@
 /* Service worker â€” cache offline do app shell (network-first: atualiza quando online) */
-const CACHE = 'lamaddalena-t242';
+const CACHE = 'lamaddalena-t243';
 const FILES = [
   './',
   './index.html',
