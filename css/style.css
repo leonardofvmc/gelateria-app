@@ -116,6 +116,21 @@ a { color: var(--brand-ink); }
   .nav a svg { width: 19px; height: 19px; }
 }
 
+.nav-more { display: none; position: fixed; inset: 0; z-index: 29; background: rgba(0,0,0,.18); }
+.nav-more.open { display: block; }
+.nav-more-box {
+  position: absolute; right: 8px; bottom: calc(64px + env(safe-area-inset-bottom));
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: 0 8px 28px rgba(0,0,0,.22); padding: 6px; min-width: 170px;
+}
+.nav-more-box a {
+  display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 10px;
+  text-decoration: none; color: var(--ink); font-weight: 600; font-size: 15px;
+}
+.nav-more-box a svg { width: 22px; height: 22px; stroke-width: 1.8; color: var(--ink3); }
+.nav-more-box a.on, .nav-more-box a.on svg { color: var(--brand); }
+.nav-more-box a:active { background: var(--brand-soft); }
+
 .wrap { padding: 15px 15px 22px; max-width: 720px; margin: 0 auto; }
 
 /* ---------- cards ---------- */
