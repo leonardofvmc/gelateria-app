@@ -359,6 +359,7 @@ window.CLOUD = (function () {
     const snap = await S.getDocs(S.collection(db, 'producaoFeitos'));
     const doDia = snap.docs.filter((d) => d.id.startsWith(iso + '_'));
     const grava = (id, itens) => S.setDoc(S.doc(db, 'producaoFeitos', id), { itens, atualizadoEm: new Date().toISOString() });
+    if (chave.startsWith('bater|') && /^[a-z0-9-]{1,80}$/.test(chave.slice(6))) { await marcarBatido(iso, chave, on, doDia.map((d) => d.id)); return; }
     if (on) {
       const meu = iso + '_donoapp';
       const atual = doDia.find((d) => d.id === meu);
@@ -373,6 +374,33 @@ window.CLOUD = (function () {
         await grava(d.id, itens);
       }
     }
+  }
+
+  /* gelato batido marcado pelo dono: a marca e as 3 cubas do estoque são gravadas JUNTAS (transação; ou vão as duas
+     ou nenhuma). Mesma regra do app do auxiliar (vitBater): "aut" guarda os dias já lançados, então marcar nos dois
+     apps não lança em dobro; desmarcar tira só o que ainda restar daquele lote no estoque. */
+  const CUBAS_POR_LOTE = 3;
+  async function marcarBatido(iso, chave, on, idsDoDia) {
+    const vref = S.doc(db, 'producaoVitrine', chave.slice(6)), meu = iso + '_donoapp', k = 'b:' + iso;
+    const ids = on ? [meu] : idsDoDia;
+    const ler = (s) => { try { const a = JSON.parse(s || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+    await S.runTransaction(db, async (tx) => {
+      const snaps = [];
+      for (const id of ids) snaps.push(await tx.get(S.doc(db, 'producaoFeitos', id)));
+      const vs = await tx.get(vref), v = vs.exists() ? vs.data() : {};
+      const agora = new Date().toISOString();
+      snaps.forEach((s, i) => {
+        const itens = Object.assign({}, (s.exists() && s.data().itens) || {});
+        if (on) itens[chave] = true; else if (itens[chave] === true) delete itens[chave]; else return;
+        tx.set(S.doc(db, 'producaoFeitos', ids[i]), { itens, atualizadoEm: agora });
+      });
+      let est = ler(v.est), aut = ler(v.aut);
+      if (on === aut.includes(iso)) return;               // já lançado (ou nunca foi): não mexe no estoque
+      if (on) { aut.push(iso); est.push({ d: iso, n: CUBAS_POR_LOTE, k }); }
+      else { aut = aut.filter((x) => x !== iso); est = est.filter((e) => e.k !== k); }
+      est.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+      tx.set(vref, { est: JSON.stringify(est.slice(-40)), vit: typeof v.vit === 'string' ? v.vit : '[]', aut: JSON.stringify(aut.sort().slice(-60)), atualizadoEm: agora });
+    });
   }
 
   // vitrine & estoque (gravados pelo app do auxiliar/atendente): { saborId: { est:[{d,n}], vit:[{d,n}] } }
