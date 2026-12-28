@@ -776,7 +776,10 @@ function viewRecipe(id, soTimer) {   // soTimer: tela do "Bater o gelato" — s�
   const comTimer = !!soTimer && r.grupo !== 'Insumo';   // cronômetro e aviso das favas só na tela de Bater o gelato (produtora)
   const kg = LOTE_PADRAO;   // lote FIXO de 6 kg (decisão do gerente): o auxiliar não altera
   // preparo (grupo Insumo): o auxiliar digita o peso do 1º ingrediente e o resto é calculado na proporção
-  const preparo = r.grupo === 'Insumo' && ings.length > 1 && Number(ings[0].g) > 0;
+  // iogurte: o auxiliar digita quantos kg de iogurte PRONTO quer; leite + iogurte (fermento) somam esse total
+  const porTotal = r.id === 'iogurte-da-casa';
+  const totalKg = () => { const v = Number(st.totalKg); return v > 0 ? v : 1; };
+  const preparo = !porTotal && r.grupo === 'Insumo' && ings.length > 1 && Number(ings[0].g) > 0;
   const baseG = () => { const v = Number(st.baseG); return v > 0 ? v : Number(ings[0].g); };
   const chaveItem = (i) => i + ':' + (ings[i] ? ings[i].n : '');
   const feitos = () => (st.feitos[creme] = st.feitos[creme] || []);
@@ -801,8 +804,11 @@ function viewRecipe(id, soTimer) {   // soTimer: tela do "Bater o gelato" — s�
     <button data-v="20" class="${creme === '20' ? 'on' : ''}">${r.alt === 'masc30' ? 'Mascarpone de creme 35%' : 'Creme de leite 20%'}</button>
     <button data-v="15" class="${creme === '15' ? 'on' : ''}">${r.alt === 'masc30' ? 'Mascarpone de creme 30%' : 'Creme de leite 15%'}</button></div>` : ''}
 
-  ${soTimer ? '' : `<div class="card"><h3>⚖️ ${preparo ? 'Quantidade & ingredientes' : 'Lote & ingredientes'}</h3>
-    ${preparo ? `<label class="lab" for="baseG">${esc(ings[0].n)} que você vai usar (g)</label>
+  ${soTimer ? '' : `<div class="card"><h3>⚖️ ${preparo || porTotal ? 'Quantidade & ingredientes' : 'Lote & ingredientes'}</h3>
+    ${porTotal ? `<label class="lab" for="totalKg">Quantos kg de iogurte vai produzir?</label>
+      <input class="inp" id="totalKg" type="text" inputmode="decimal" value="${esc(String(totalKg()).replace('.', ','))}" style="font-size:20px;font-weight:700">
+      <p class="muted small" style="margin:6px 0 10px">Leite + iogurte natural somam esse total. Ex.: 1, 2 ou 2,8.</p>`
+    : preparo ? `<label class="lab" for="baseG">${esc(ings[0].n)} que você vai usar (g)</label>
       <input class="inp" id="baseG" type="number" inputmode="decimal" min="1" step="any" value="${esc(String(baseG()))}" style="font-size:20px;font-weight:700">
       <p class="muted small" style="margin:6px 0 10px">Os outros ingredientes são calculados na hora.</p>`
     : `<p class="muted small" style="margin:0 0 8px">Lote de <b>${nf(kg, 0)} kg</b></p>`}
@@ -822,7 +828,7 @@ function viewRecipe(id, soTimer) {   // soTimer: tela do "Bater o gelato" — s�
     const marc = feitos();
     let total = 0, soma = 0, nMarc = 0;
     const linhas = ings.map((i, idx) => {
-      const g = preparo ? (Number(i.g) || 0) / Number(ings[0].g) * baseG() : (Number(i.g) || 0) * kg;
+      const g = preparo ? (Number(i.g) || 0) / Number(ings[0].g) * baseG() : (Number(i.g) || 0) * (porTotal ? totalKg() : kg);
       const feito = marc.includes(chaveItem(idx));
       total += g;
       if (feito) { soma += g; nMarc++; }
@@ -840,6 +846,12 @@ function viewRecipe(id, soTimer) {   // soTimer: tela do "Bater o gelato" — s�
         <td class="v" style="text-align:center;white-space:nowrap" title="soma dos ingredientes já marcados">${somaHtml}</td></tr>`;
   }
   renderTabela();
+  const tk = $('#totalKg');
+  if (tk) tk.oninput = () => {
+    const v = parseFloat(String(tk.value).replace(',', '.'));
+    st.totalKg = v > 0 && v <= 100 ? v : null;     // vazio/inválido volta a 1 kg
+    salvarEstado(); renderTabela();
+  };
   const bi = $('#baseG');
   if (bi) bi.oninput = () => {
     const v = parseFloat(String(bi.value).replace(',', '.'));
