@@ -214,7 +214,7 @@ function resumoSemana() {
     DIAS.forEach(([k], i) => {
       const { iso } = dataDoDia(i);
       const ids = new Set(((agenda[k] || {})[t]) || []);
-      Object.keys(feitosAg).forEach((ch) => { if (ch.startsWith(iso + '|' + t + '|')) ids.add(ch.slice(iso.length + t.length + 2)); });
+      Object.keys(feitosAg).forEach((ch) => { if (ch.startsWith(iso + '|' + t + '|')) ids.add(ch.slice(iso.length + t.length + 2).replace(/~\d+$/, '')); });
       ids.forEach((id) => {
         if (!vis[id]) return;
         const ok = !!feitosAg[iso + '|' + t + '|' + id];
@@ -403,7 +403,7 @@ function caldaLinha(x, nome) {
 function renderMatur() {
   const el = $('#matur'); if (!el) return;
   const vis = {}; receitasVisiveis().forEach((r) => { vis[r.id] = r; });
-  const evs = Object.keys(feitosAg).map((k) => { const p = k.split('|'); return { d: p[0], t: p[1], id: p.slice(2).join('|') }; });
+  const evs = Object.keys(feitosAg).map((k) => { const p = k.split('|'); return { d: p[0], t: p[1], id: p.slice(2).join('|').replace(/~\d+$/, '') }; });
   const lista = calcCaldas(evs, isoLocal(new Date())).filter((x) => vis[x.id]);
   el.innerHTML = `<div class="card matur"><div class="matur-t">🥣 Caldas: geladeira e freezer</div>${lista.length
     ? lista.map((x) => caldaLinha(x, vis[x.id].nomeExib)).join('')
